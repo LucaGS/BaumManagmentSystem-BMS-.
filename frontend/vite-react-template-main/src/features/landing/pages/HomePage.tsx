@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { translate as t } from '@/shared/i18n';
+import DemoButton from '@/features/auth/components/DemoButton';
 
 const steps = [
   {
@@ -29,8 +30,9 @@ const HomePage: React.FC = () => (
               {t('Bäume Ihrer Kunden erfassen, Kontrollen vor Ort dokumentieren und Berichte auf Knopfdruck erstellen.')}
             </p>
             <div className="d-flex flex-wrap gap-3">
-              <Link to="/signup" className="btn btn-success btn-lg px-4">
-                {t('Kostenlos registrieren')}
+              <DemoButton className="btn btn-success btn-lg px-4" />
+              <Link to="/request-access" className="btn btn-outline-success btn-lg px-4">
+                {t('Konto anfragen')}
               </Link>
               <Link to="/login" className="btn btn-outline-secondary btn-lg px-4">
                 {t('Anmelden')}

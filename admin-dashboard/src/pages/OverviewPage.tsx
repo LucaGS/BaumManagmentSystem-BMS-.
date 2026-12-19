@@ -37,6 +37,12 @@ export default function OverviewPage() {
             <Kpi label="KI (30 Tage)" value={number(s.ai.requests30Days)} hint={`ca. ${money(s.ai.estimatedCost30DaysCents)} Kosten`} />
             <Kpi label="Über Tarifgrenze" value={number(s.users.overLimit)} tone={s.users.overLimit > 0 ? 'warn' : undefined} hint={<Link to="/users?filter=over-limit">Nutzer ansehen</Link>} />
             <Kpi label="Gesperrt" value={number(s.users.suspended)} tone={s.users.suspended > 0 ? 'danger' : undefined} />
+            <Kpi
+              label="Offene Kontoanfragen"
+              value={number(s.users.openAccountRequests)}
+              tone={s.users.openAccountRequests > 0 ? 'warn' : undefined}
+              hint={<Link to="/requests">Anfragen ansehen</Link>}
+            />
           </div>
 
           <Card

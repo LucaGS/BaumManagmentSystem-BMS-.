@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '@/shared/config/appConfig';
 import { storeToken } from '@/shared/lib/auth';
 import { translate as t } from '@/shared/i18n';
+import DemoButton from '../components/DemoButton';
 
 type AuthLocationState = {
   from?: string;
@@ -104,6 +105,15 @@ const LoginPage: React.FC = () => {
                   {error}
                 </div>
               )}
+              <div className="auth-alt mt-4 pt-3 border-top text-center">
+                <p className="text-muted small mb-2">{t('Noch kein Konto? Die Demo ist mit Beispieldaten eingerichtet.')}</p>
+                <div className="d-grid gap-2">
+                  <DemoButton className="btn btn-outline-success" />
+                  <Link to="/request-access" className="btn btn-link">
+                    {t('Konto anfragen')}
+                  </Link>
+                </div>
+              </div>
             </div>
           </div>
         </div>

@@ -39,7 +39,7 @@ const TutorialHost: React.FC<TutorialHostProps> = ({ isAuthenticated }) => {
     }
   }, [isAuthenticated, state.phase, state.workflow]);
 
-  if (!isAuthenticated || location.pathname === '/login' || location.pathname === '/signup') {
+  if (!isAuthenticated || location.pathname === '/login' || location.pathname === '/signup' || location.pathname === '/request-access') {
     return null;
   }
 

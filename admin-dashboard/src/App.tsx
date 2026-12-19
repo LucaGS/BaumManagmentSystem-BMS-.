@@ -7,6 +7,7 @@ import { LoginPage } from './pages/LoginPage';
 
 const OverviewPage = lazy(() => import('./pages/OverviewPage'));
 const UsersPage = lazy(() => import('./pages/UsersPage'));
+const AccountRequestsPage = lazy(() => import('./pages/AccountRequestsPage'));
 const ShareLinksPage = lazy(() => import('./pages/ShareLinksPage'));
 const PlansPage = lazy(() => import('./pages/PlansPage'));
 const InvoicesPage = lazy(() => import('./pages/InvoicesPage'));
@@ -29,6 +30,7 @@ export function App() {
       >
         <Route index element={<Lazy page={<OverviewPage />} />} />
         <Route path="users" element={<Lazy page={<UsersPage />} />} />
+        <Route path="requests" element={<Lazy page={<AccountRequestsPage />} />} />
         <Route path="share-links" element={<Lazy page={<ShareLinksPage />} />} />
         <Route path="plans" element={<Lazy page={<PlansPage />} />} />
         <Route path="invoices" element={<Lazy page={<InvoicesPage />} />} />

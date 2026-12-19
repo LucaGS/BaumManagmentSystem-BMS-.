@@ -29,7 +29,7 @@ const WhatsNewHost: React.FC<WhatsNewHostProps> = ({ isAuthenticated }) => {
   const manualOpen = useWhatsNewManualOpen();
   const [autoReleases, setAutoReleases] = useState<WhatsNewRelease[] | null>(null);
 
-  const onAuthPage = location.pathname === '/login' || location.pathname === '/signup';
+  const onAuthPage = location.pathname === '/login' || location.pathname === '/signup' || location.pathname === '/request-access';
   const tutorialIdle = tutorial.phase === 'idle';
   const canShow = isAuthenticated && !onAuthPage && tutorialIdle && !helpOpen;
 

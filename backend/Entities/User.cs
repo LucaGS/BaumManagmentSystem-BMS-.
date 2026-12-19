@@ -16,5 +16,10 @@ namespace DotNet8.WebApi.Entities
         /// <summary>Gesperrte Nutzer können sich nicht anmelden, vorhandene Tokens werden abgewiesen.</summary>
         public bool IsSuspended { get; set; }
         public string SuspendedReason { get; set; } = string.Empty;
+        /// <summary>
+        /// Gemeinsames Demo-Konto. Anmeldung nur über POST /api/Auth/Demo, nie mit Passwort.
+        /// Seine Daten werden regelmäßig gelöscht und neu angelegt (DemoAccountService).
+        /// </summary>
+        public bool IsDemo { get; set; }
     }
 }

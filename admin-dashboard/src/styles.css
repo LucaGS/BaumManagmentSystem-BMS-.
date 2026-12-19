@@ -235,3 +235,15 @@ input:focus, select:focus, textarea:focus, .btn:focus-visible, .chip:focus-visib
 .login-card { width: min(380px, 100%); display: grid; gap: 14px; padding: 28px; text-align: left; }
 .login-card h1 { font-size: 24px; }
 .login-card p { margin: 0; }
+
+/* Kontoanfragen, Zugangsdaten, Demo */
+.credentials { display: grid; gap: 8px; padding: 14px 16px; border-radius: 12px; background: var(--good-tint); border: 1px solid color-mix(in srgb, var(--good) 30%, transparent); }
+.credentials .facts { margin: 0; }
+.nav-count { margin-left: auto; min-width: 20px; padding: 1px 7px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 700; text-align: center; }
+.request-list { display: grid; gap: 12px; }
+.request { display: grid; gap: 6px; padding: 14px 16px; border-radius: 12px; background: var(--fill); }
+.request-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.request-message { white-space: pre-wrap; margin: 0; }
+.drawer-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; background: var(--surface); border-top: 1px solid var(--separator); }
+.drawer-body { flex: 1; }
+a.btn { text-decoration: none; display: inline-block; }

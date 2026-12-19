@@ -29,6 +29,8 @@ public class AdminEndpointTests : IClassFixture<WebApplicationFactory<Program>>
         _factory.WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment(Environments.Development);
+            // Selbst registrieren ist in Produktion aus; die Tests legen Konten so an.
+            builder.UseSetting("Auth:SelfSignupEnabled", "true");
             builder.UseSetting("AppSettings:Token", new string('k', 80));
         });
 
@@ -122,6 +124,8 @@ public class AdminEndpointTests : IClassFixture<WebApplicationFactory<Program>>
     [InlineData("/api/Admin/Announcements")]
     [InlineData("/api/Admin/AiUsage")]
     [InlineData("/api/Admin/System/Status")]
+    [InlineData("/api/Admin/AccountRequests")]
+    [InlineData("/api/Admin/Demo")]
     public async Task AdminEndpoints_Return401WithoutToken_403ForUsers_200ForAdmins(string url)
     {
         using var factory = Factory();

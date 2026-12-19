@@ -140,6 +140,14 @@ namespace DotNet8.WebApi.Controllers.Admin
                 {
                     return BadRequest(new { detail = $"{key}: bitte eine Zahl ab 0 angeben." });
                 }
+                if (SystemSettingsService.SwitchKeys.Contains(key) && value is not ("0" or "1"))
+                {
+                    return BadRequest(new { detail = $"{key}: bitte 1 (an) oder 0 (aus) angeben." });
+                }
+                if (key == SystemSettingsService.DemoResetHours && (!int.TryParse(value, out var hours) || hours < 1))
+                {
+                    return BadRequest(new { detail = "Demo zurücksetzen: bitte eine ganze Zahl ab 1 (Stunden) angeben." });
+                }
                 if (key == SystemSettingsService.InvoicePrefix && (value.Length is 0 or > 12 || !value.All(char.IsLetterOrDigit)))
                 {
                     return BadRequest(new { detail = "Rechnungspräfix: 1 bis 12 Buchstaben oder Ziffern." });

@@ -29,7 +29,8 @@ namespace DotNet8.WebApi.Services.Admin
         int ActiveShareLinks,
         int AiRequestsThisMonth,
         EffectiveLimits Limits,
-        IReadOnlyList<string> OverLimit);
+        IReadOnlyList<string> OverLimit,
+        bool IsDemo);
 
     /// <summary>Sammelt Nutzung, Tarif und Grenzen aller Nutzer mit wenigen gruppierten Abfragen.</summary>
     public class AdminUserQuery(AppDbContext db, PlanResolver planResolver)
@@ -42,7 +43,7 @@ namespace DotNet8.WebApi.Services.Admin
             var usersQuery = db.Users.AsNoTracking();
             if (onlyUserId is int id) usersQuery = usersQuery.Where(u => u.Id == id);
             var users = await usersQuery
-                .Select(u => new { u.Id, u.Username, u.Email, u.Role, u.CreatedAt, u.LastLoginAt, u.IsSuspended, u.SuspendedReason })
+                .Select(u => new { u.Id, u.Username, u.Email, u.Role, u.CreatedAt, u.LastLoginAt, u.IsSuspended, u.SuspendedReason, u.IsDemo })
                 .ToListAsync(ct);
 
             var areas = await db.GreenAreas.AsNoTracking().GroupBy(g => g.UserId)
@@ -97,7 +98,7 @@ namespace DotNet8.WebApi.Services.Admin
                     sub?.BillingInterval ?? string.Empty,
                     sub != null && plan != null ? PlanResolver.MonthlyRevenueCents(plan, sub) : 0,
                     areaCount, treeCount, inspectionCount, imageCount, bytes,
-                    links.GetValueOrDefault(u.Id), aiCount, limits, over);
+                    links.GetValueOrDefault(u.Id), aiCount, limits, over, u.IsDemo);
             }).ToList();
         }
     }

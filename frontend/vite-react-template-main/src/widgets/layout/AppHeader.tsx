@@ -151,8 +151,8 @@ const AppHeader: React.FC<AppHeaderProps> = ({ authStatus = 'unauthenticated', o
                   </NavLink>
                 </li>
                 <li className="nav-item">
-                  <NavLink to="/signup" className={navLinkClass} onClick={closeNavbar}>
-                    {t('Registrieren')}
+                  <NavLink to="/request-access" className={navLinkClass} onClick={closeNavbar}>
+                    {t('Konto anfragen')}
                   </NavLink>
                 </li>
               </>

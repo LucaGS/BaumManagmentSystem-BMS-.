@@ -7,6 +7,8 @@ const fetchMock = vi.spyOn(global, 'fetch');
 describe('App', () => {
   beforeEach(() => {
     fetchMock.mockReset();
+    // Nicht gemockte Aufrufe (z. B. /api/Auth/Options für den Demo-Knopf) nicht ins Netz schicken.
+    fetchMock.mockImplementation(async () => new Response('{}', { status: 404 }));
     localStorage.clear();
   });
 
@@ -15,7 +17,7 @@ describe('App', () => {
     render(<App />);
 
     expect(screen.getByRole('link', { name: /bms/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /kostenlos registrieren/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /konto anfragen/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: /^anmelden$/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: /datenschutz|datenschutzerklärung/i }).length).toBeGreaterThan(0);
     // Ausgeloggt auf der Startseite ist normal: kein Warnhinweis.

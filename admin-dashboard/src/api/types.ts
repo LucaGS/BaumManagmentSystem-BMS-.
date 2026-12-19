@@ -31,6 +31,7 @@ export interface UserRow {
   aiRequestsThisMonth: number;
   limits: Limits;
   overLimit: string[];
+  isDemo: boolean;
 }
 
 export interface Subscription {
@@ -101,7 +102,7 @@ export interface PlanRow {
 }
 
 export interface Stats {
-  users: { total: number; new30Days: number; active30Days: number; suspended: number; paying: number; trialing: number; overLimit: number };
+  users: { total: number; new30Days: number; active30Days: number; suspended: number; paying: number; trialing: number; overLimit: number; openAccountRequests: number };
   revenue: { mrrCents: number; arrCents: number; openInvoicesCents: number; arpuCents: number };
   content: {
     greenAreas: number;
@@ -232,4 +233,52 @@ export interface Setting {
   value: string;
   defaultValue: string;
   description: string;
+}
+
+export interface AccountRequest {
+  id: number;
+  name: string;
+  email: string;
+  company: string;
+  phone: string;
+  message: string;
+  status: 'open' | 'approved' | 'rejected' | string;
+  createdAt: string;
+  ipAddress: string;
+  handledAt: string | null;
+  handledBy: string;
+  createdUserId: number | null;
+  note: string;
+}
+
+export interface AccountRequestList {
+  open: number;
+  items: AccountRequest[];
+}
+
+/** Antwort beim Anlegen eines Kontos oder neuen Passwort. Das Passwort gibt es nur hier. */
+export interface CreatedAccount {
+  id: number;
+  username: string;
+  email: string;
+  password: string;
+}
+
+export interface DemoStatus {
+  enabled: boolean;
+  available: boolean;
+  userId: number | null;
+  lastResetAt: string | null;
+  nextResetAt: string | null;
+  resetHours: number;
+  problem: string | null;
+  maxAiRequestsPerDay: number;
+  counts: {
+    greenAreas: number;
+    trees: number;
+    inspections: number;
+    images: number;
+    aiRequestsLast24h: number;
+    lastLoginAt: string | null;
+  } | null;
 }

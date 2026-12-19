@@ -27,6 +27,8 @@ public class InspectionSuggestionsEndpointTests : IClassFixture<WebApplicationFa
         _factory = factory.WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment(Environments.Development);
+            // Selbst registrieren ist in Produktion aus; die Tests legen Konten so an.
+            builder.UseSetting("Auth:SelfSignupEnabled", "true");
             builder.ConfigureTestServices(services => services.AddSingleton<IInspectionAiClient>(_ai));
         });
     }

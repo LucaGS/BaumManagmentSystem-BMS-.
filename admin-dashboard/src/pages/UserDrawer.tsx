@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { apiFetch } from '../api/client';
-import type { PlanRow, UserDetail } from '../api/types';
+import type { CreatedAccount, PlanRow, UserDetail } from '../api/types';
+import { Credentials } from '../components/Credentials';
 import { BarChart, shortMonth } from '../components/BarChart';
 import { Badge, Drawer, ErrorBox, Field, Loading, useAction, useApi } from '../components/ui';
 import { bytes, date, dateTime, fromDateInput, label, limit, money, number, optionalInt, toDateInput } from '../format';
@@ -16,6 +17,7 @@ export function UserDrawer({ userId, onClose, onChanged }: Props) {
   const plans = useApi<PlanRow[]>('/api/Admin/Plans');
   const action = useAction();
   const [reason, setReason] = useState('');
+  const [newPassword, setNewPassword] = useState<CreatedAccount | null>(null);
   const d = detail.data;
   const u = d?.user;
 
@@ -38,7 +40,13 @@ export function UserDrawer({ userId, onClose, onChanged }: Props) {
             <Badge>{u.planName}</Badge>
             <Badge tone={u.subscriptionStatus === 'active' ? 'good' : u.subscriptionStatus === 'past_due' ? 'warn' : 'neutral'}>{label(u.subscriptionStatus)}</Badge>
             {u.isSuspended && <Badge tone="danger">Gesperrt</Badge>}
+            {u.isDemo && <Badge>Demo-Konto</Badge>}
           </div>
+          {u.isDemo && (
+            <p className="muted small">
+              Gemeinsames Demo-Konto für Besucher. Kein Passwort, keine Kontoverwaltung. Die Daten werden regelmäßig zurückgesetzt (Systemstatus → Demo-Konto).
+            </p>
+          )}
 
           <dl className="facts">
             <dt>ID</dt>
@@ -108,6 +116,24 @@ export function UserDrawer({ userId, onClose, onChanged }: Props) {
 
           <h3>Zugang</h3>
           <div className="stack">
+            {!u.isDemo && (
+              <div className="row between">
+                <span>Passwort vergessen?</span>
+                <button
+                  type="button"
+                  className="btn small"
+                  disabled={action.busy}
+                  onClick={() =>
+                    window.confirm(`Neues Passwort für ${u.username} erzeugen? Das alte Passwort gilt danach nicht mehr.`) &&
+                    action.run(async () => setNewPassword(await apiFetch<CreatedAccount>(`/api/Admin/Users/${userId}/ResetPassword`, { method: 'POST' })))
+                  }
+                >
+                  Neues Passwort erzeugen
+                </button>
+              </div>
+            )}
+            {newPassword && <Credentials account={newPassword} isReset />}
+            {!u.isDemo && (
             <div className="row between">
               <span>
                 Rolle: <strong>{u.role}</strong>
@@ -125,6 +151,7 @@ export function UserDrawer({ userId, onClose, onChanged }: Props) {
                 {u.role === 'Admin' ? 'Admin-Rolle entziehen' : 'Zum Admin machen'}
               </button>
             </div>
+            )}
             {u.isSuspended ? (
               <div className="row between">
                 <span>Gesperrt{u.suspendedReason ? `: ${u.suspendedReason}` : ''}</span>

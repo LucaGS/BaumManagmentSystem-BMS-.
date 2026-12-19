@@ -151,6 +151,10 @@ builder.Services.AddScoped<IImageService, ImageService>();
 builder.Services.AddScoped<IArboriculturalMeasuresService, ArboriculturalMeasuresService>();
 builder.Services.AddScoped<IShareLinkService, ShareLinkService>();
 
+// Demo-Konto: gemeinsamer Zugang mit Beispieldaten, wird regelmaessig zurueckgesetzt.
+builder.Services.AddScoped<DemoAccountService>();
+builder.Services.AddHostedService<DemoResetBackgroundService>();
+
 // Admin-Dashboard
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<UserAccessCache>();
@@ -185,6 +189,22 @@ builder.Services.AddRateLimiter(options =>
             QueueLimit = 0
         });
     });
+
+    // Kontoanfragen und Demo-Login sind ohne Anmeldung erreichbar: pro Client-IP begrenzen.
+    options.AddPolicy(AuthController.AccountRequestRateLimitPolicy, context =>
+        RateLimitPartition.GetFixedWindowLimiter(ClientKey(context), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 5,
+            Window = TimeSpan.FromHours(1),
+            QueueLimit = 0
+        }));
+    options.AddPolicy(AuthController.DemoRateLimitPolicy, context =>
+        RateLimitPartition.GetFixedWindowLimiter(ClientKey(context), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 20,
+            Window = TimeSpan.FromMinutes(10),
+            QueueLimit = 0
+        }));
 
     // KI-Vorschläge: schont das kostenlose Gemini-Kontingent (pro Nutzer).
     options.AddPolicy(AiSuggestionControllerBase.RateLimitPolicy, context =>
@@ -267,6 +287,14 @@ app.MapControllers();
 app.MapGet("/", () => "BMS Backend API is running!");
 
 app.Run();
+
+static string ClientKey(HttpContext context)
+{
+    var forwardedFor = context.Request.Headers["X-Forwarded-For"].ToString();
+    return !string.IsNullOrWhiteSpace(forwardedFor)
+        ? forwardedFor.Split(',')[0].Trim()
+        : context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+}
 
 public partial class Program;
 

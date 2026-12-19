@@ -88,3 +88,12 @@ export const getCurrentUserName = (): string | null => {
     payload?.['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name'];
   return typeof name === 'string' && name.trim() ? name.trim() : null;
 };
+
+/** true, wenn das gespeicherte Token zum gemeinsamen Demo-Konto gehört (Claim `demo`). */
+export const isDemoSession = (token: string | null = getStoredToken()): boolean => {
+  if (!token) {
+    return false;
+  }
+  const value = decodeTokenPayload(token)?.demo;
+  return value === 'true' || value === true;
+};
