@@ -63,6 +63,7 @@ namespace DotNet8.WebApi.Controllers.Admin
             {
                 "suspended" => rows.Where(r => r.IsSuspended),
                 "admins" => rows.Where(r => r.Role == Roles.Admin),
+                "demo" => rows.Where(r => r.IsDemo),
                 "paying" => rows.Where(r => r.MonthlyRevenueCents > 0),
                 "trialing" => rows.Where(r => r.SubscriptionStatus == SubscriptionStatus.Trialing),
                 "over-limit" => rows.Where(r => r.OverLimit.Count > 0),
@@ -203,6 +204,10 @@ namespace DotNet8.WebApi.Controllers.Admin
             if (!Roles.All.Contains(request.Role)) return BadRequest(new { detail = "Rolle muss User oder Admin sein." });
             var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id, ct);
             if (user == null) return NotFound();
+            if (user.IsDemo && request.Role == Roles.Admin)
+            {
+                return Conflict(new { detail = "Das Demo-Konto kann kein Admin werden." });
+            }
             if (IsSelf(id) && request.Role != Roles.Admin)
             {
                 return Conflict(new { detail = "Du kannst dir die Admin-Rolle nicht selbst entziehen." });

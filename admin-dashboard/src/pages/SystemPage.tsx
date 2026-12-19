@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { apiFetch } from '../api/client';
-import type { Setting, SystemStatus } from '../api/types';
+import type { DemoStatus, Setting, SystemStatus } from '../api/types';
 import { Badge, Card, ErrorBox, Loading, PageHeader, useAction, useApi, type BadgeTone } from '../components/ui';
 import { bytes, dateTime, number } from '../format';
 
@@ -93,6 +93,7 @@ export default function SystemPage() {
           </Card>
         </>
       )}
+      <DemoCard />
       <SettingsCard />
     </>
   );
@@ -119,13 +120,28 @@ function SettingsCard() {
       <ErrorBox message={error ?? action.error} />
       {data && (
         <form className="form-grid" onSubmit={submit}>
-          {data.map((s) => (
-            <label key={s.key} className="field">
-              <span>{s.description}</span>
-              <input value={values[s.key] ?? ''} onChange={(e) => setValues({ ...values, [s.key]: e.target.value })} />
-              <small className="muted">Standard: {s.defaultValue}</small>
-            </label>
-          ))}
+          {data.map((s) =>
+            switchKeys.has(s.key) ? (
+              <label key={s.key} className="field">
+                <span>{s.description.replace(/ \(1 = an, 0 = aus\)/, '')}</span>
+                <span className="row gap">
+                  <input
+                    type="checkbox"
+                    checked={values[s.key] === '1'}
+                    onChange={(e) => setValues({ ...values, [s.key]: e.target.checked ? '1' : '0' })}
+                  />
+                  {values[s.key] === '1' ? 'An' : 'Aus'}
+                </span>
+                <small className="muted">Standard: {s.defaultValue === '1' ? 'an' : 'aus'}</small>
+              </label>
+            ) : (
+              <label key={s.key} className="field">
+                <span>{s.description}</span>
+                <input value={values[s.key] ?? ''} onChange={(e) => setValues({ ...values, [s.key]: e.target.value })} />
+                <small className="muted">Standard: {s.defaultValue}</small>
+              </label>
+            ),
+          )}
           <div className="row gap span-2">
             <button className="btn btn-primary" disabled={action.busy}>
               Speichern
@@ -133,6 +149,57 @@ function SettingsCard() {
             {saved && <span className="muted">Gespeichert.</span>}
           </div>
         </form>
+      )}
+    </Card>
+  );
+}
+
+/** Einstellungen, die nur an oder aus sein können (Backend: SystemSettingsService.SwitchKeys). */
+const switchKeys = new Set(['auth.selfSignupEnabled', 'demo.enabled']);
+
+/** Demo-Konto: Zustand, nächstes Zurücksetzen und Knopf zum sofortigen Zurücksetzen. */
+function DemoCard() {
+  const { data, error, reload } = useApi<DemoStatus>('/api/Admin/Demo');
+  const action = useAction();
+  const reset = async () => {
+    if (!window.confirm('Demo-Konto jetzt zurücksetzen? Alles, was Besucher angelegt haben, wird gelöscht und die Beispieldaten neu eingespielt.')) return;
+    if (await action.run(() => apiFetch('/api/Admin/Demo/Reset', { method: 'POST' }))) reload();
+  };
+  return (
+    <Card
+      title="Demo-Konto"
+      actions={
+        <button type="button" className="btn small" onClick={reset} disabled={action.busy || !data?.enabled}>
+          Jetzt zurücksetzen
+        </button>
+      }
+    >
+      <ErrorBox message={error ?? action.error ?? data?.problem ?? null} />
+      {data && (
+        <>
+          <Badge tone={data.available ? 'good' : data.enabled ? 'danger' : 'neutral'}>{data.available ? 'Aktiv' : data.enabled ? 'Problem' : 'Abgeschaltet'}</Badge>
+          <dl className="facts compact">
+            <dt>Zuletzt zurückgesetzt</dt>
+            <dd>{dateTime(data.lastResetAt)}</dd>
+            <dt>Nächstes Zurücksetzen</dt>
+            <dd>{data.enabled ? `${dateTime(data.nextResetAt)} (alle ${data.resetHours} Std)` : '–'}</dd>
+            {data.counts && (
+              <>
+                <dt>Inhalt</dt>
+                <dd>
+                  {number(data.counts.greenAreas)} Grünflächen · {number(data.counts.trees)} Bäume · {number(data.counts.inspections)} Kontrollen · {number(data.counts.images)} Fotos
+                </dd>
+                <dt>Letzter Besuch</dt>
+                <dd>{dateTime(data.counts.lastLoginAt)}</dd>
+                <dt>KI (24 Std)</dt>
+                <dd>
+                  {number(data.counts.aiRequestsLast24h)} von {number(data.maxAiRequestsPerDay)}
+                </dd>
+              </>
+            )}
+          </dl>
+          <p className="muted small">Besucher melden sich ohne Passwort über „Demo ausprobieren“ an und teilen sich dieses Konto. An- und abschalten und den Takt änderst du unten in den Einstellungen.</p>
+        </>
       )}
     </Card>
   );

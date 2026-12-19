@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { apiFetch } from '../api/client';
+import type { AccountRequestList } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { API_BASE_URL } from '../config';
 
@@ -9,6 +11,7 @@ const sections = [
     items: [
       { to: '/', label: 'Übersicht', icon: '◎', end: true },
       { to: '/users', label: 'Nutzer', icon: '◉' },
+      { to: '/requests', label: 'Kontoanfragen', icon: '✚' },
       { to: '/share-links', label: 'Kunden-Links', icon: '⛓' },
       { to: '/ai', label: 'KI-Nutzung', icon: '✦' },
     ],
@@ -35,6 +38,7 @@ export function Layout() {
   const { username, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const host = API_BASE_URL.replace(/^https?:\/\//, '');
+  const openRequests = useOpenRequests();
 
   return (
     <div className={`shell ${open ? 'nav-open' : ''}`}>
@@ -58,6 +62,11 @@ export function Layout() {
                     {item.icon}
                   </span>
                   {item.label}
+                  {item.to === '/requests' && openRequests > 0 && (
+                    <span className="nav-count" aria-label={`${openRequests} offen`}>
+                      {openRequests}
+                    </span>
+                  )}
                 </NavLink>
               ))}
             </div>
@@ -86,4 +95,20 @@ export function Layout() {
       {open && <div className="nav-backdrop" onClick={() => setOpen(false)} />}
     </div>
   );
+}
+
+/** Zahl der offenen Kontoanfragen für die Navigation, neu geladen bei jedem Seitenwechsel. */
+function useOpenRequests() {
+  const location = useLocation();
+  const [open, setOpen] = useState(0);
+  useEffect(() => {
+    let active = true;
+    apiFetch<AccountRequestList>('/api/Admin/AccountRequests?status=open')
+      .then((r) => active && setOpen(r.open))
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [location.pathname]);
+  return open;
 }

@@ -21,15 +21,20 @@ namespace DotNet8.WebApi.Controllers.Admin
         {
             var now = DateTime.UtcNow;
             var since30 = now.AddDays(-30);
-            var rows = await userQuery.LoadAsync(ct: ct);
+            // Das Demo-Konto zählt nicht als Kunde: Kennzahlen ohne seine Daten.
+            var allRows = await userQuery.LoadAsync(ct: ct);
+            var demoIds = allRows.Where(r => r.IsDemo).Select(r => r.Id).ToList();
+            var rows = allRows.Where(r => !r.IsDemo).ToList();
 
-            var inspections30 = await db.Inspections.AsNoTracking().Where(i => i.PerformedAt >= since30)
+            var inspections30 = await db.Inspections.AsNoTracking().Where(i => i.PerformedAt >= since30 && !demoIds.Contains(i.UserId))
                 .Select(i => i.UserId).ToListAsync(ct);
             var activeUsers30 = rows.Count(r => r.LastActivityAt >= since30);
             var ai30 = await db.AiUsageEvents.AsNoTracking().CountAsync(e => e.CreatedAt >= since30, ct);
             var costPerRequest = await settings.GetDecimalAsync(SystemSettingsService.AiCostPerRequestCents);
             var overdueTrees = await db.Trees.AsNoTracking()
-                .CountAsync(t => t.NextInspection > NeverInspected && t.NextInspection < now, ct);
+                .CountAsync(t => t.NextInspection > NeverInspected && t.NextInspection < now && !demoIds.Contains(t.UserId), ct);
+            var openAccountRequests = await db.AccountRequests.AsNoTracking()
+                .CountAsync(r => r.Status == Entities.AccountRequestStatus.Open, ct);
             var openInvoices = await db.Invoices.AsNoTracking()
                 .Where(i => i.Status == InvoiceStatus.Open).SumAsync(i => (long?)i.AmountCents, ct) ?? 0;
 
@@ -48,7 +53,8 @@ namespace DotNet8.WebApi.Controllers.Admin
                     suspended = rows.Count(r => r.IsSuspended),
                     paying = rows.Count(r => r.MonthlyRevenueCents > 0),
                     trialing = rows.Count(r => r.SubscriptionStatus == SubscriptionStatus.Trialing),
-                    overLimit = rows.Count(r => r.OverLimit.Count > 0)
+                    overLimit = rows.Count(r => r.OverLimit.Count > 0),
+                    openAccountRequests
                 },
                 revenue = new
                 {

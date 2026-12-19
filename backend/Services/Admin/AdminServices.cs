@@ -79,6 +79,13 @@ namespace DotNet8.WebApi.Services.Admin
         public const string InvoicePrefix = "invoice.prefix";
         public const string DefaultTaxRatePercent = "invoice.taxRatePercent";
         public const string TrialDays = "billing.trialDays";
+        public const string SelfSignupEnabled = "auth.selfSignupEnabled";
+        public const string DemoEnabled = "demo.enabled";
+        public const string DemoResetHours = "demo.resetHours";
+        public const string DemoMaxAiRequestsPerDay = "demo.maxAiRequestsPerDay";
+
+        /// <summary>Schalter, die nur 0 (aus) oder 1 (an) sein dürfen.</summary>
+        public static readonly IReadOnlySet<string> SwitchKeys = new HashSet<string> { SelfSignupEnabled, DemoEnabled };
 
         public static readonly IReadOnlyDictionary<string, (string Default, string Description)> Known =
             new Dictionary<string, (string, string)>
@@ -86,7 +93,11 @@ namespace DotNet8.WebApi.Services.Admin
                 [AiCostPerRequestCents] = ("0.3", "Geschätzte Kosten je KI-Auswertung in Cent (Gemini Flash, inkl. Fotos)"),
                 [InvoicePrefix] = ("BMS", "Präfix der Rechnungsnummern"),
                 [DefaultTaxRatePercent] = ("19", "Umsatzsteuer in Prozent für neue Rechnungen"),
-                [TrialDays] = ("14", "Länge der Testphase in Tagen für neue Abos")
+                [TrialDays] = ("14", "Länge der Testphase in Tagen für neue Abos"),
+                [SelfSignupEnabled] = ("0", "Selbst registrieren in der App erlauben (1 = an, 0 = aus). Aus: Interessenten fragen ein Konto an"),
+                [DemoEnabled] = ("1", "Demo-Zugang auf der Startseite und beim Login anbieten (1 = an, 0 = aus)"),
+                [DemoResetHours] = ("24", "Demo-Daten alle so viele Stunden zurücksetzen"),
+                [DemoMaxAiRequestsPerDay] = ("20", "Höchstens so viele KI-Auswertungen pro Tag im Demo-Konto (alle Besucher zusammen)")
             };
 
         public async Task<Dictionary<string, string>> GetAllAsync()

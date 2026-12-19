@@ -21,6 +21,8 @@ public class AuthEndpointTests : IClassFixture<WebApplicationFactory<Program>>
         return _factory.WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment(Environments.Development);
+            // Selbst registrieren ist in Produktion aus; die Tests legen Konten so an.
+            builder.UseSetting("Auth:SelfSignupEnabled", "true");
         });
     }
 

@@ -9,10 +9,12 @@ import AboutPage from '@/features/landing/pages/AboutPage';
 import ImprintPage from '@/features/landing/pages/ImprintPage';
 import PrivacyPage from '@/features/landing/pages/PrivacyPage';
 import LoginPage from '@/features/auth/pages/LoginPage';
-import SignupPage from '@/features/auth/pages/SignupPage';
+import SignupRoute from '@/features/auth/pages/SignupRoute';
+import RequestAccountPage from '@/features/auth/pages/RequestAccountPage';
+import DemoBanner from '@/features/auth/components/DemoBanner';
 import SettingsPage from '@/features/settings/pages/SettingsPage';
 import { API_BASE_URL } from '@/shared/config/appConfig';
-import { AUTH_TOKEN_CHANGED_EVENT, authFetch, clearStoredToken, getStoredToken } from '@/shared/lib/auth';
+import { AUTH_TOKEN_CHANGED_EVENT, authFetch, clearStoredToken, getStoredToken, isDemoSession } from '@/shared/lib/auth';
 import { useT } from '@/shared/i18n';
 import { useSettings } from '@/shared/settings/useSettings';
 import TutorialHost from '@/features/tutorial/components/TutorialHost';
@@ -34,6 +36,9 @@ const InspectionsRoute: React.FC = () => {
     </Suspense>
   );
 };
+
+/** Anmelden, Registrieren und Konto anfragen: ohne App-Navigation und Hinweisbanner. */
+const isAuthPage = (pathname: string) => ['/login', '/signup', '/request-access'].includes(pathname);
 
 const TreeList = React.lazy(() => import('@/features/trees/components/TreeList'));
 const TreeDetails = React.lazy(() => import('@/features/trees/components/TreeDetails'));
@@ -263,11 +268,10 @@ const AppShell: React.FC = () => {
     authStatus === 'unauthenticated' &&
     authMessage !== null &&
     authMessage !== 'Sie sind aktuell nicht eingeloggt.' &&
-    location.pathname !== '/login' &&
-    location.pathname !== '/signup';
+    !isAuthPage(location.pathname);
   const showCheckingBanner = authStatus === 'checking';
-  const showMobileBottomNav =
-    authStatus === 'authenticated' && location.pathname !== '/login' && location.pathname !== '/signup';
+  const showMobileBottomNav = authStatus === 'authenticated' && !isAuthPage(location.pathname);
+  const showDemoBanner = authStatus === 'authenticated' && isDemoSession() && !isAuthPage(location.pathname);
 
   return (
     <div className={`app-shell d-flex flex-column min-vh-100${showMobileBottomNav ? ' app-shell--with-mobile-nav' : ''}`}>
@@ -286,6 +290,7 @@ const AppShell: React.FC = () => {
           </div>
         </div>
       )}
+      {showDemoBanner && <DemoBanner />}
       <main className="app-main flex-grow-1 py-4 py-lg-5">
         <div className="container app-container">
           {/* key: beim Sprachwechsel (und nach dem Löschen der Tour-Beispieldaten) alle Seiten neu aufbauen. */}
@@ -366,7 +371,8 @@ const AppShell: React.FC = () => {
               }
             />
             <Route path="/login" element={<LoginPage />} />
-            <Route path="/signup" element={<SignupPage />} />
+            <Route path="/signup" element={<SignupRoute />} />
+            <Route path="/request-access" element={<RequestAccountPage />} />
             <Route
               path="/green-areas"
               element={

@@ -12,3 +12,7 @@ export function resolveApiBaseUrl(configured: string | undefined, isDev: boolean
 }
 
 export const API_BASE_URL = resolveApiBaseUrl(import.meta.env.VITE_API_BASE_URL, import.meta.env.DEV);
+
+/** Adresse der App für Zugangsdaten-Mails. Build-Variable VITE_APP_URL, sonst die Production-App. */
+export const PRODUCTION_APP_URL = 'https://baum-verwaltungs-system.up.railway.app';
+export const APP_URL = (import.meta.env.VITE_APP_URL?.trim() || PRODUCTION_APP_URL).replace(/\/+$/, '');

@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { downloadFile } from '../api/client';
-import type { UserRow } from '../api/types';
-import { Badge, Card, Empty, ErrorBox, Loading, PageHeader, useAction, useApi } from '../components/ui';
+import { apiFetch, downloadFile } from '../api/client';
+import type { CreatedAccount, PlanRow, UserRow } from '../api/types';
+import { Credentials } from '../components/Credentials';
+import { Badge, Card, Drawer, Empty, ErrorBox, Field, Loading, PageHeader, useAction, useApi } from '../components/ui';
 import { bytes, label, limit, money, number, relative } from '../format';
 import { UserDrawer } from './UserDrawer';
 
@@ -14,6 +15,7 @@ const filters = [
   { value: 'inactive', label: 'Inaktiv (60 T)' },
   { value: 'suspended', label: 'Gesperrt' },
   { value: 'admins', label: 'Admins' },
+  { value: 'demo', label: 'Demo' },
 ];
 
 export default function UsersPage() {
@@ -21,6 +23,7 @@ export default function UsersPage() {
   const filter = params.get('filter') ?? '';
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<number | null>(null);
+  const [creating, setCreating] = useState(false);
   const { data, error, loading, reload } = useApi<UserRow[]>(`/api/Admin/Users?filter=${encodeURIComponent(filter)}`);
   const exportAction = useAction();
 
@@ -36,9 +39,14 @@ export default function UsersPage() {
         title="Nutzer"
         subtitle="Konten, Tarife, Nutzung und Grenzen"
         actions={
+          <>
+          <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
+            Konto anlegen
+          </button>
           <button type="button" className="btn" disabled={exportAction.busy} onClick={() => exportAction.run(() => downloadFile('/api/Admin/Users/Export', 'bms-nutzer.csv'))}>
             CSV exportieren
           </button>
+          </>
         }
       />
       <div className="toolbar">
@@ -85,6 +93,7 @@ export default function UsersPage() {
                       <div className="user-cell">
                         <strong>{u.username}</strong>
                         {u.role === 'Admin' && <Badge tone="accent">Admin</Badge>}
+                        {u.isDemo && <Badge>Demo</Badge>}
                         {u.isSuspended && <Badge tone="danger">Gesperrt</Badge>}
                         {u.overLimit.length > 0 && <Badge tone="warn">Über Grenze</Badge>}
                       </div>
@@ -122,6 +131,84 @@ export default function UsersPage() {
           onChanged={reload}
         />
       )}
+      {creating && (
+        <CreateUserDrawer
+          onClose={() => {
+            setCreating(false);
+            reload();
+          }}
+        />
+      )}
     </>
+  );
+}
+
+/** Konto direkt anlegen, z. B. für jemanden, der per Telefon angefragt hat. */
+function CreateUserDrawer({ onClose }: { onClose: () => void }) {
+  const plans = useApi<PlanRow[]>('/api/Admin/Plans');
+  const action = useAction();
+  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
+  const [planId, setPlanId] = useState('');
+  const [trial, setTrial] = useState(true);
+  const [created, setCreated] = useState<CreatedAccount | null>(null);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    await action.run(async () => {
+      const body = { username, email, planId: planId ? Number(planId) : null, trial: Boolean(planId) && trial };
+      setCreated(await apiFetch<CreatedAccount>('/api/Admin/Users', { method: 'POST', json: body }));
+    });
+  };
+
+  return (
+    <Drawer
+      title="Konto anlegen"
+      onClose={onClose}
+      footer={
+        created ? (
+          <button type="button" className="btn btn-primary" onClick={onClose}>
+            Fertig
+          </button>
+        ) : (
+          <button type="submit" form="create-user-form" className="btn btn-primary" disabled={action.busy || username.trim().length < 3}>
+            Konto anlegen
+          </button>
+        )
+      }
+    >
+      <ErrorBox message={action.error} />
+      {created ? (
+        <Credentials account={created} />
+      ) : (
+        <form id="create-user-form" className="stack" onSubmit={submit}>
+          <Field label="Benutzername" hint="Mindestens 3 Zeichen, keine Leerzeichen.">
+            <input value={username} onChange={(e) => setUsername(e.target.value)} required minLength={3} autoComplete="off" />
+          </Field>
+          <Field label="E-Mail">
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </Field>
+          <Field label="Tarif" hint="Ohne Auswahl gilt der Standardtarif.">
+            <select value={planId} onChange={(e) => setPlanId(e.target.value)}>
+              <option value="">Standardtarif</option>
+              {plans.data
+                ?.filter((p) => p.plan.isActive)
+                .map(({ plan }) => (
+                  <option key={plan.id} value={plan.id}>
+                    {plan.name}
+                  </option>
+                ))}
+            </select>
+          </Field>
+          {planId && (
+            <label className="row gap">
+              <input type="checkbox" checked={trial} onChange={(e) => setTrial(e.target.checked)} />
+              Mit Testphase starten
+            </label>
+          )}
+          <p className="muted small">Das Passwort erzeugt das System. Du siehst es nach dem Anlegen einmal.</p>
+        </form>
+      )}
+    </Drawer>
   );
 }

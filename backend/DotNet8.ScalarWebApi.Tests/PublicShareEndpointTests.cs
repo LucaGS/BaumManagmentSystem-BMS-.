@@ -14,7 +14,9 @@ public class PublicShareEndpointTests : IClassFixture<WebApplicationFactory<Prog
 
     public PublicShareEndpointTests(WebApplicationFactory<Program> factory)
     {
-        _factory = factory.WithWebHostBuilder(builder => builder.UseEnvironment(Environments.Development));
+        _factory = factory.WithWebHostBuilder(builder => builder
+            .UseEnvironment(Environments.Development)
+            .UseSetting("Auth:SelfSignupEnabled", "true"));
     }
 
     private async Task<HttpClient> CreateLoggedInClientAsync()

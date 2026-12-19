@@ -21,6 +21,11 @@ namespace DotNet8.WebApi.Services
             {
                 return null;
             }
+            if (user.IsDemo)
+            {
+                // Das Demo-Konto hat kein bekanntes Passwort, Anmelden nur über POST /api/Auth/Demo.
+                return null;
+            }
             if (new PasswordHasher<User>().VerifyHashedPassword(user, user.HashedPassword, request.Password)
                 == PasswordVerificationResult.Failed)
             {
@@ -37,9 +42,12 @@ namespace DotNet8.WebApi.Services
             
         }
 
+        public const int MinPasswordLength = 8;
+
         public async Task<User?> RegisterAsync(UserDto request)
         {   
-            if(await context.Users.AnyAsync(u => u.Username == request.Username))
+            if (DemoAccountService.IsReservedUsername(request.Username) ||
+                await context.Users.AnyAsync(u => u.Username == request.Username))
             {
                 return null;
             }
@@ -62,7 +70,32 @@ namespace DotNet8.WebApi.Services
         }
 
 
-        private string CreateToken(User user)
+        public string CreateDemoToken(User demoUser, DateTime expiresUtc) =>
+            CreateToken(demoUser, expiresUtc, new Claim(DemoAccountService.DemoClaim, "true"));
+
+        public async Task<string?> ChangePasswordAsync(int userId, string currentPassword, string newPassword)
+        {
+            var user = await context.Users.FirstOrDefaultAsync(u => u.Id == userId);
+            if (user == null) return "Konto nicht gefunden.";
+            if (user.IsDemo) return "Im Demo-Konto lässt sich das Passwort nicht ändern.";
+            var hasher = new PasswordHasher<User>();
+            if (hasher.VerifyHashedPassword(user, user.HashedPassword, currentPassword ?? string.Empty) == PasswordVerificationResult.Failed)
+            {
+                return "Das aktuelle Passwort stimmt nicht.";
+            }
+            if ((newPassword ?? string.Empty).Length < MinPasswordLength)
+            {
+                return $"Das neue Passwort muss mindestens {MinPasswordLength} Zeichen haben.";
+            }
+            SetPassword(user, newPassword!);
+            await context.SaveChangesAsync();
+            return null;
+        }
+
+        public void SetPassword(User user, string password) =>
+            user.HashedPassword = new PasswordHasher<User>().HashPassword(user, password);
+
+        private string CreateToken(User user, DateTime? expiresUtc = null, params Claim[] extraClaims)
         {
             var claims = new List<Claim>
             {
@@ -74,13 +107,14 @@ namespace DotNet8.WebApi.Services
                 // Wird im Token als "role" geschrieben. Admin-Endpunkte prüfen zusätzlich die Datenbank.
                 new Claim("role", string.IsNullOrWhiteSpace(user.Role) ? Roles.User : user.Role)
             };
+            claims.AddRange(extraClaims);
             var key = new SymmetricSecurityKey(JwtSigningKey.GetBytes(configuration));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha512);
             var token = new JwtSecurityToken(
                 issuer: configuration["AppSettings:Issuer"],
                 audience: configuration["AppSettings:Audience"],
                 claims: claims,
-                expires: DateTime.UtcNow.AddDays(30),
+                expires: expiresUtc ?? DateTime.UtcNow.AddDays(30),
                 signingCredentials: creds
             );
             return new JwtSecurityTokenHandler().WriteToken(token);

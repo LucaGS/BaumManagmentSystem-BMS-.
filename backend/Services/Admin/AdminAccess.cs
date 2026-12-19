@@ -112,7 +112,7 @@ namespace DotNet8.WebApi.Services.Admin
 
             foreach (var missing in usernames.Except(users.Select(u => u.Username)))
             {
-                logger.LogWarning("{EnvVar}: Nutzer '{Username}' gibt es nicht. Erst registrieren, dann neu starten.", EnvVar, missing);
+                logger.LogWarning("{EnvVar}: Nutzer '{Username}' gibt es nicht. Erst anlegen, dann neu starten.", EnvVar, missing);
             }
             if (promoted.Count > 0)
             {

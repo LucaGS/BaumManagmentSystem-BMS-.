@@ -59,6 +59,11 @@ namespace DotNet8.WebApi.Controllers
             IReadOnlyList<InspectionAiImage> storedImages,
             CancellationToken cancellationToken)
         {
+            var demoLimit = await DemoLimitResultAsync(cancellationToken);
+            if (demoLimit != null)
+            {
+                return demoLimit;
+            }
             var streams = uploads.Select(image => image.OpenReadStream()).ToList();
             try
             {
@@ -83,6 +88,28 @@ namespace DotNet8.WebApi.Controllers
                     await stream.DisposeAsync();
                 }
             }
+        }
+
+        /// <summary>
+        /// Das Demo-Konto teilen sich alle Besucher. Damit niemand das KI-Kontingent leer räumt,
+        /// gilt dort eine Tagesgrenze (Einstellung demo.maxAiRequestsPerDay).
+        /// </summary>
+        private async Task<IActionResult?> DemoLimitResultAsync(CancellationToken cancellationToken)
+        {
+            if (User.FindFirst(DemoAccountService.DemoClaim)?.Value != "true" || !User.TryGetUserId(out var userId))
+            {
+                return null;
+            }
+            var services = HttpContext.RequestServices;
+            var settings = services.GetRequiredService<SystemSettingsService>();
+            var db = services.GetRequiredService<Data.AppDbContext>();
+            var max = (int)await settings.GetDecimalAsync(SystemSettingsService.DemoMaxAiRequestsPerDay);
+            var since = DateTime.UtcNow.AddHours(-24);
+            var used = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.CountAsync(
+                db.AiUsageEvents.Where(e => e.UserId == userId && e.CreatedAt >= since), cancellationToken);
+            return used >= max
+                ? Detail(StatusCodes.Status429TooManyRequests, "Im Demo-Konto sind die KI-Auswertungen für heute aufgebraucht. Mit einem eigenen Konto gibt es mehr.")
+                : null;
         }
 
         /// <summary>Speichert den Aufruf für Nutzungsstatistik und Kosten im Admin-Dashboard.</summary>

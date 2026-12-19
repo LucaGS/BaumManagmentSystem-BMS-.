@@ -234,6 +234,23 @@ sequenceDiagram
 - **Weitere Admins** vergibt ein Admin im Dashboard (Nutzer → Zum Admin machen). Sich selbst kann ein Admin weder die Rolle entziehen noch sperren.
 - **Audit-Log:** Jede schreibende Admin-Aktion landet in `AdminAuditLogs` mit Zeitpunkt, Admin-ID, Admin-Name, Aktion, Ziel, Details und IP.
 
+### 4.5 Konto anfragen statt registrieren
+
+- **Selbst registrieren ist aus.** `POST /api/Auth/Register` antwortet mit 403, solange die Einstellung `auth.selfSignupEnabled` im Admin-Dashboard (Systemstatus → Einstellungen) aus ist. Die App zeigt unter `/signup` und `/request-access` dann das Formular „Konto anfragen“.
+- **Ablauf:** Anfrage landet in `AccountRequests` → Admin-Dashboard „Kontoanfragen“ (mit Zähler in der Navigation und auf der Übersicht) → „Konto anlegen“ erzeugt Benutzernamen und ein zufälliges Startpasswort, optional mit Tarif und Testphase → Passwort wird nur einmal angezeigt und per `mailto:` aus dem eigenen Mailprogramm verschickt. Das Backend verschickt selbst keine Mails.
+- **Ohne Anfrage:** Nutzer → „Konto anlegen“. Bei vergessenem Passwort: Nutzer → „Neues Passwort erzeugen“.
+- **Passwort ändern** kann jeder Nutzer selbst unter Einstellungen → Konto.
+- Bestehende Konten und Logins ändern sich nicht. Admins entstehen weiter nur über „Zum Admin machen“ oder `ADMIN_BOOTSTRAP_USERNAMES`.
+
+### 4.6 Demo-Konto
+
+- **Ein gemeinsames Konto** (`Users.IsDemo = true`, Benutzername `demo`) für alle Besucher. Anmelden nur über „Demo ausprobieren“ (`POST /api/Auth/Demo`), nie mit Passwort. Das Token trägt den Claim `demo=true` und gilt 24 Stunden.
+- **Beispieldaten** (`Services/DemoSeedData.cs`): 3 Grünflächen mit Ansprechpartner, 13 Bäume, 12 Kontrollen mit typischen Befunden und Maßnahmen, relativ zum Zeitpunkt des Zurücksetzens. Es gibt also immer fällige, überfällige und frisch kontrollierte Bäume.
+- **Zurücksetzen:** `DemoResetBackgroundService` prüft alle 10 Minuten (erstmals 30 s nach dem Start), ob `demo.resetHours` (Standard 24) um sind. Dann löscht `DemoAccountService` alles mit der `UserId` des Demo-Kontos und spielt die Beispieldaten neu ein, in einer Transaktion. Konten ohne `IsDemo` oder mit Rolle Admin werden nie angefasst. Im Dashboard unter Systemstatus → Demo-Konto lässt es sich auch sofort zurücksetzen.
+- **Grenzen:** keine Kontoverwaltung (kein Passwort, kein Admin, kein Passwort-Reset), höchstens `demo.maxAiRequestsPerDay` (Standard 20) KI-Auswertungen in 24 Stunden für alle Besucher zusammen. Kennzahlen auf der Dashboard-Übersicht zählen das Demo-Konto nicht mit.
+- **Abschalten:** Einstellung `demo.enabled` auf aus. Gehört der Name `demo` schon einem echten Konto, wird kein Demo-Konto angelegt und das Dashboard zeigt den Grund.
+- Nicht zu verwechseln mit der Railway-Umgebung „Demo“ (Abschnitt 8): Das Demo-Konto liegt in der normalen Production-Datenbank.
+
 ## 5. Datenmodell
 
 ```mermaid
@@ -588,8 +605,13 @@ Alle Pfade sind relativ zur Backend-Domain. 🔒 = JWT nötig.
 
 | Methode | Pfad | | Zweck |
 |---|---|---|---|
-| POST | `/api/Auth/Register` | | Konto anlegen |
-| POST | `/api/Auth/Login` | | JWT holen |
+| GET | `/api/Auth/Options` | | Bietet die App Demo, Kontoanfrage oder Selbstregistrierung an? |
+| POST | `/api/Auth/Register` | | Konto anlegen. Standardmäßig aus (403), Schalter im Admin-Dashboard |
+| POST | `/api/Auth/RequestAccount` | | Konto anfragen (5 pro Stunde je IP, Honeypot-Feld `website`) |
+| POST | `/api/Auth/Demo` | | JWT für das Demo-Konto, 24 Std gültig (20 pro 10 Min je IP) |
+| POST | `/api/Auth/Login` | | JWT holen (nicht für das Demo-Konto) |
+| GET | `/api/Auth/Me` | 🔒 | Eigenes Konto, `isDemo` und nächstes Demo-Zurücksetzen |
+| POST | `/api/Auth/ChangePassword` | 🔒 | Eigenes Passwort ändern (nicht im Demo-Konto) |
 | GET | `/api/GreenAreas/GetAll` | 🔒 | Eigene Grünflächen |
 | POST | `/api/GreenAreas/Create` | 🔒 | Grünfläche anlegen |
 | PUT / DELETE | `/api/GreenAreas/{id}` | 🔒 | Ändern / löschen (kaskadierend) |
@@ -770,6 +792,7 @@ Hinweise:
 ## 11. Bekannte Eigenheiten und offene Punkte
 
 - **Demo-Frontend nutzt das Production-Backend.** Die Adresse kommt jetzt aus `VITE_API_BASE_URL`. Solange die Variable beim Demo-Frontend nicht gesetzt ist, spricht es weiter mit dem Production-Backend und dessen Datenbank.
+- **Zugangsdaten gehen per `mailto:`** aus dem Mailprogramm des Admins. Für automatische Mails (z. B. „Neue Kontoanfrage“ an den Admin) fehlt noch ein Mail-Dienst.
 - **Tarifgrenzen werden noch nicht durchgesetzt** (siehe Abschnitt 5). Rechnungen sind reine Datensätze ohne Zahlungsanbieter und ohne PDF.
 - **Kaum Fremdschlüssel** zwischen Grünfläche, Baum, Kontrolle und Bild. Die Konsistenz hängt an den Lösch-Routinen in den Services (siehe Abschnitt 5).
 - **Bilder in der Datenbank** (`bytea`). Das ist einfach und durch das Caching günstig, lässt aber die Datenbank mit der Zahl der Fotos wachsen. Das Volume ist 5 GB groß.

@@ -8,6 +8,7 @@ import { openTutorialWelcome } from '@/features/tutorial/tutorialStore';
 import { openWhatsNew } from '@/features/whats-new/whatsNewStore';
 import { openHelpChat } from '@/features/help/helpStore';
 import { useTutorialState } from '@/features/tutorial/useTutorial';
+import AccountSettings from '@/features/auth/components/AccountSettings';
 
 type Option<T extends string> = { value: T; label: string; hint?: string };
 
@@ -251,6 +252,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ isAuthenticated = false, on
         <div className="settings-group">
           <h2 className="settings-group__title">{t('Konto')}</h2>
           <div className="settings-group__body">
+            <AccountSettings />
             <button type="button" className="settings-row settings-row--link settings-row--danger w-100 text-start" onClick={onLogout}>
               <span className="settings-row__label">{t('Abmelden')}</span>
             </button>
